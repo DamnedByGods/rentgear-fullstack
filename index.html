@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RentGear — Fullstack Аренда фото- и видеотехники</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Всплывающие уведомления (Toast Container для сетевых ошибок и статусов) -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="header" id="header">
+    <div class="container header__inner">
+      <a href="#top" class="logo" aria-label="RentGear на главную">
+        RENT<span class="logo__accent">GEAR</span>
+      </a>
+
+      <nav class="nav" id="mainNav" aria-label="Основная навигация">
+        <ul class="nav__list">
+          <li><a href="#catalog" class="nav__link">Каталог</a></li>
+          <li><a href="#admin-add" class="nav__link">Добавить технику</a></li>
+          <li><a href="#order" class="nav__link">Бронирование</a></li>
+          <li><a href="#api-settings" class="nav__link">Настройка API</a></li>
+        </ul>
+      </nav>
+
+      <div class="header__actions">
+        <button type="button" class="btn btn--primary btn--sm" data-open-booking="Быстрая бронь техники">
+          Забронировать
+        </button>
+        <button
+          type="button"
+          class="burger"
+          id="burgerBtn"
+          aria-label="Открыть меню навигации"
+          aria-expanded="false"
+          aria-controls="mobileDrawer"
+        >
+          <span class="burger__line"></span>
+          <span class="burger__line"></span>
+          <span class="burger__line"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <div class="mobile-drawer__head">
+      <span class="mobile-drawer__title">МЕНЮ</span>
+      <button type="button" class="icon-btn" id="closeDrawerBtn" aria-label="Закрыть меню">✕</button>
+    </div>
+    <nav class="mobile-drawer__nav" aria-label="Мобильная навигация">
+      <a href="#catalog" class="mobile-drawer__link">Каталог техники</a>
+      <a href="#admin-add" class="mobile-drawer__link">Добавить технику (POST)</a>
+      <a href="#order" class="mobile-drawer__link">Подбор комплекта</a>
+      <a href="#api-settings" class="mobile-drawer__link">Подключение REST API</a>
+    </nav>
+    <button type="button" class="btn btn--primary btn--full" data-open-booking="Быстрая бронь техники">
+      Оставить заявку
+    </button>
+  </aside>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="hero__box">
+          <div class="hero__content">
+            <div class="status-row">
+              <span class="api-pill" id="apiStatusBadge">● Инициализация соединения...</span>
+              <button type="button" class="btn-retry" id="retryApiBtn" title="Повторить запрос к серверу">
+                ↻ Обновить данные
+              </button>
+            </div>
+            <h1 class="hero__title">Аренда профессиональной техники в один клик</h1>
+            <p class="hero__subtitle">
+              Асинхронная Fullstack-интеграция через Fetch API (async/await) с индикацией загрузки, обработкой сетевых исключений и динамическим обновлением интерфейса.
+            </p>
+          </div>
+
+          <form class="search-bar" id="searchForm" role="search">
+            <label for="searchInput" class="visually-hidden">Поиск техники</label>
+            <input
+              type="search"
+              id="searchInput"
+              class="input search-bar__input"
+              placeholder="Поиск по каталогу: Sony, DJI Mavic, FX3, свет..."
+              autocomplete="off"
+            >
+            <button type="submit" class="btn btn--primary">Найти</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalog" id="catalog">
+      <div class="container">
+        <div class="catalog__header">
+          <h2 class="section-title">Каталог техники</h2>
+          <div class="filters" role="group" aria-label="Фильтр по категориям">
+            <button type="button" class="filter-btn is-active" data-filter="all">Все</button>
+            <button type="button" class="filter-btn" data-filter="camera">Камеры</button>
+            <button type="button" class="filter-btn" data-filter="drone">Дроны</button>
+            <button type="button" class="filter-btn" data-filter="sound">Звук и свет</button>
+          </div>
+        </div>
+
+        <!-- Индикатор загрузки (Loader / Spinner) -->
+        <div class="loader-box" id="catalogLoader" role="status" aria-live="polite" hidden>
+          <div class="spinner" aria-hidden="true"></div>
+          <p class="loader-box__text">Загрузка данных с REST API...</p>
+        </div>
+
+        <!-- Блок ошибки сети с кнопкой повтора -->
+        <div class="network-alert" id="networkAlert" hidden>
+          <div class="network-alert__content">
+            <strong>Сервер REST API недоступен (ошибка сети)</strong>
+            <p id="networkAlertMsg">Не удалось выполнить fetch-запрос к серверу. Проверьте подключение или URL API.</p>
+          </div>
+          <button type="button" class="btn btn--outline btn--sm" id="alertRetryBtn">Повторить запрос</button>
+        </div>
+
+        <p class="catalog__empty" id="emptyState" hidden>
+          По вашему запросу ничего не найдено.
+        </p>
+
+        <div class="cards-grid" id="cardsGrid"></div>
+      </div>
+    </section>
+
+    <!-- Секция добавления новой записи (POST /api/equipment) -->
+    <section class="order-section" id="admin-add">
+      <div class="container">
+        <div class="order-box">
+          <div class="order-box__info">
+            <h2 class="section-title">Добавить новую технику (POST)</h2>
+            <p class="order-box__desc">
+              Отправка данных из HTML-формы на сервер через <code>POST /api/equipment</code> с динамической перерисовкой каталога без перезагрузки страницы.
+            </p>
+          </div>
+
+          <form class="order-form" id="addEquipmentForm" novalidate>
+            <div class="form-group">
+              <input type="text" id="eqTitle" class="input" placeholder="Название (например, Sony FX30)" required>
+            </div>
+            <div class="form-row">
+              <select id="eqCategory" class="input">
+                <option value="camera">Камеры (camera)</option>
+                <option value="drone">Дроны (drone)</option>
+                <option value="sound">Звук и свет (sound)</option>
+              </select>
+              <input type="number" id="eqPrice" class="input" placeholder="Цена ₸/сут" min="500" required>
+            </div>
+            <div class="form-group">
+              <input type="text" id="eqDesc" class="input" placeholder="Краткое описание модели" required>
+            </div>
+            <button type="submit" class="btn btn--primary" id="addEqSubmitBtn">
+              <span class="btn__spinner" hidden></span>
+              <span class="btn__label">Сохранить в БД (POST)</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Секция заявки на бронирование (POST /api/bookings) -->
+    <section class="order-section" id="order">
+      <div class="container">
+        <div class="order-box">
+          <div class="order-box__info">
+            <h2 class="section-title">Оформить заявку на аренду</h2>
+            <p class="order-box__desc">
+              Клиентская валидация и асинхронная отправка бронирования через <code>POST /api/bookings</code> с мгновенным уведомлением.
+            </p>
+          </div>
+
+          <form class="order-form" id="orderForm" novalidate>
+            <div class="form-group">
+              <label for="userName" class="visually-hidden">Ваше имя</label>
+              <input type="text" id="userName" name="userName" class="input" placeholder="Ваше имя" required>
+              <span class="form-error" id="nameError" aria-live="polite"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="userContact" class="visually-hidden">Телефон или Telegram</label>
+              <input type="text" id="userContact" name="userContact" class="input" placeholder="Телефон (+7...) или @telegram" required>
+              <span class="form-error" id="contactError" aria-live="polite"></span>
+            </div>
+
+            <button type="submit" class="btn btn--primary" id="orderSubmitBtn">
+              <span class="btn__spinner" hidden></span>
+              <span class="btn__label">Отправить заявку</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Секция конфигурации адреса REST API (удобно при хостинге на GitHub Pages / Vercel) -->
+    <section class="order-section" id="api-settings">
+      <div class="container">
+        <div class="order-box order-box--compact">
+          <div class="order-box__info">
+            <h2 class="section-title">Адрес сервера REST API</h2>
+            <p class="order-box__desc">
+              По умолчанию используется <code>http://127.0.0.1:8000/api</code>. При публикации фронтенда на хостинге можно указать адрес развёрнутого бэкенда.
+            </p>
+          </div>
+          <form class="api-url-form" id="apiUrlForm">
+            <input type="url" id="apiBaseInput" class="input" placeholder="http://127.0.0.1:8000/api" required>
+            <button type="submit" class="btn btn--outline">Применить</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" id="contacts">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <a href="#top" class="logo">RENT<span class="logo__accent">GEAR</span></a>
+        <p class="footer__copy">© 2026 RentGear. Fullstack интеграция (Fetch API + FastAPI + SQLite) — Лабораторная работа №4.</p>
+      </div>
+      <div class="footer__links">
+        <a href="#catalog" class="footer__link">Каталог</a>
+        <a href="#admin-add" class="footer__link">Добавить запись</a>
+        <a href="#order" class="footer__link">Бронирование</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Модальное окно детального просмотра -->
+  <div class="modal-backdrop" id="detailModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+      <button type="button" class="icon-btn modal__close" data-close-modal aria-label="Закрыть окно">✕</button>
+      <span class="badge-available" id="detailModalId">● ID #1 • В наличии</span>
+      <h3 class="modal__title" id="detailModalTitle">Название техники</h3>
+      <ul class="modal__specs" id="detailModalSpecs"></ul>
+      <div class="modal__footer">
+        <span class="modal__price" id="detailModalPrice">12 000 ₸ / сутки</span>
+        <button type="button" class="btn btn--primary" id="bookFromDetailBtn">Забронировать сейчас</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно подтверждения -->
+  <div class="modal-backdrop" id="successModal" hidden>
+    <div class="modal modal--center" role="dialog" aria-modal="true" aria-labelledby="successModalTitle">
+      <div class="success-icon" aria-hidden="true">✓</div>
+      <h3 class="modal__title" id="successModalTitle">Операция выполнена!</h3>
+      <p class="modal__text" id="successModalText">Данные успешно сохранены.</p>
+      <button type="button" class="btn btn--primary btn--full" data-close-modal>Отлично</button>
+    </div>
+  </div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
